@@ -1,8 +1,10 @@
+local Noise = require("src.core.noise")
+
 local Terrain = {}
 
 Terrain.colors = {
-    deep_ocean = {0.07, 0.19, 0.35},
-    ocean      = {0.12, 0.35, 0.55},
+    deep_ocean = {0.06, 0.16, 0.30},
+    ocean      = {0.12, 0.32, 0.52},
     beach      = {0.85, 0.78, 0.52},
     grassland  = {0.45, 0.65, 0.32},
     forest     = {0.16, 0.38, 0.22},
@@ -10,18 +12,18 @@ Terrain.colors = {
     snow       = {0.92, 0.95, 0.98}
 }
 
-function Terrain.getBiome(height)
-    if height < 0.30 then
+function Terrain.getBiome(elevation)
+    if elevation < 0.30 then
         return "deep_ocean"
-    elseif height < 0.42 then
+    elseif elevation < 0.42 then
         return "ocean"
-    elseif height < 0.46 then
+    elseif elevation < 0.45 then
         return "beach"
-    elseif height < 0.60 then
+    elseif elevation < 0.58 then
         return "grassland"
-    elseif height < 0.72 then
+    elseif elevation < 0.69 then
         return "forest"
-    elseif height < 0.83 then
+    elseif elevation < 0.78 then
         return "mountain"
     else
         return "snow"
@@ -30,19 +32,23 @@ end
 
 function Terrain.generate(width, height, seed)
     local map = {}
-    local scale = 0.025
-
     local random = love.math.newRandomGenerator(seed)
-    local offsetX = random:random(0, 10000)
-    local offsetY = random:random(0, 10000)
+
+    local offsetX = random:random(0, 1000)
+    local offsetY = random:random(0, 1000)
+
+    local scale = 0.009
 
     for y = 1, height do
         map[y] = {}
 
         for x = 1, width do
-            local elevation = love.math.noise(
+            local elevation = Noise.fbm(
                 x * scale + offsetX,
-                y * scale + offsetY
+                y * scale + offsetY,
+                6,
+                0.5,
+                2.0
             )
 
             map[y][x] = {
