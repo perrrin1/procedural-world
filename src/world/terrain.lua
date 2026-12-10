@@ -1,41 +1,25 @@
 local Noise = require("src.core.noise")
+local Climate = require("src.world.climate")
+local Biomes = require("src.world.biomes")
 
 local Terrain = {}
 
-Terrain.colors = {
-    deep_ocean = {0.06, 0.16, 0.30},
-    ocean      = {0.12, 0.32, 0.52},
-    beach      = {0.85, 0.78, 0.52},
-    grassland  = {0.45, 0.65, 0.32},
-    forest     = {0.16, 0.38, 0.22},
-    mountain   = {0.50, 0.52, 0.54},
-    snow       = {0.92, 0.95, 0.98}
-}
-
-function Terrain.getBiome(elevation)
-    if elevation < 0.30 then
-        return "deep_ocean"
-    elseif elevation < 0.42 then
-        return "ocean"
-    elseif elevation < 0.45 then
-        return "beach"
-    elseif elevation < 0.58 then
-        return "grassland"
-    elseif elevation < 0.69 then
-        return "forest"
-    elseif elevation < 0.78 then
-        return "mountain"
-    else
-        return "snow"
-    end
-end
+Terrain.colors = Biomes.colors
 
 function Terrain.generate(width, height, seed)
     local map = {}
     local random = love.math.newRandomGenerator(seed)
 
-    local offsetX = random:random(0, 1000)
-    local offsetY = random:random(0, 1000)
+    local offsets = {
+        elevationX = random:random(0, 1000),
+        elevationY = random:random(0, 1000),
+
+        tempX = random:random(0, 1000),
+        tempY = random:random(0, 1000),
+
+        moistureX = random:random(0, 1000),
+        moistureY = random:random(0, 1000)
+    }
 
     local scale = 0.009
 
@@ -44,16 +28,31 @@ function Terrain.generate(width, height, seed)
 
         for x = 1, width do
             local elevation = Noise.fbm(
-                x * scale + offsetX,
-                y * scale + offsetY,
-                6,
-                0.5,
-                2.0
+                x * scale + offsets.elevationX,
+                y * scale + offsets.elevationY,
+                6, 0.5, 2.0
+            )
+
+            local temperature, moisture =
+                Climate.calculate(
+                    x,
+                    y,
+                    height,
+                    elevation,
+                    offsets
+                )
+
+            local biome = Biomes.classify(
+                elevation,
+                temperature,
+                moisture
             )
 
             map[y][x] = {
                 elevation = elevation,
-                biome = Terrain.getBiome(elevation)
+                temperature = temperature,
+                moisture = moisture,
+                biome = biome
             }
         end
     end
