@@ -27,6 +27,8 @@ local camera = {
 
 local dragging = false
 
+-- Camera management
+
 local function resetCamera()
     camera.zoom = 1
 
@@ -37,9 +39,12 @@ local function resetCamera()
         (MAP_HEIGHT - WORLD_HEIGHT * TILE_SIZE) / 2
 end
 
+-- Map layer colors
+
 local function getColor(tile, layer)
     if layer == "elevation" then
         local value = tile.elevation
+
         return value, value, value
 
     elseif layer == "temperature" then
@@ -61,6 +66,8 @@ local function getColor(tile, layer)
     return color[1], color[2], color[3]
 end
 
+-- Cached map rendering
+
 local function getImage(layer)
     if images[layer] then
         return images[layer]
@@ -74,13 +81,19 @@ local function getImage(layer)
     for y = 1, WORLD_HEIGHT do
         for x = 1, WORLD_WIDTH do
             local tile = world[y][x]
+
             local r, g, b = getColor(tile, layer)
 
-            data:setPixel(x - 1, y - 1, r, g, b, 1)
+            data:setPixel(
+                x - 1,
+                y - 1,
+                r, g, b, 1
+            )
         end
     end
 
     local image = love.graphics.newImage(data)
+
     image:setFilter("nearest", "nearest")
 
     images[layer] = image
@@ -88,11 +101,14 @@ local function getImage(layer)
     return image
 end
 
+-- Procedural world generation
+
 local function generateWorld()
     world = Terrain.generate(
         WORLD_WIDTH,
         WORLD_HEIGHT,
-        seed
+        seed,
+        Panel.settings
     )
 
     images = {}
@@ -104,13 +120,17 @@ local function generateWorld()
     resetCamera()
 end
 
+-- Interface actions
+
 local function handleAction(action)
     if action == "generate" then
         seed = tonumber(Panel.seedText) or seed
+
         generateWorld()
 
     elseif action == "random" then
         seed = love.math.random(1, 99999999)
+
         generateWorld()
 
     elseif action == "layer" then
@@ -118,11 +138,14 @@ local function handleAction(action)
     end
 end
 
+-- Terrain inspection
+
 local function getHoveredTile()
     local mx, my = love.mouse.getPosition()
 
     if mx < MAP_X or mx >= SCREEN_WIDTH
         or my < 0 or my >= MAP_HEIGHT then
+
         return nil
     end
 
@@ -141,11 +164,21 @@ local function getHoveredTile()
 
         return world[y][x], x, y
     end
+
+    return nil
 end
 
+-- Application initialization
+
 function love.load()
-    love.window.setTitle("Procedural World | v0.3.0")
-    love.window.setMode(SCREEN_WIDTH, 720)
+    love.window.setTitle(
+        "Procedural World | v0.4.0"
+    )
+
+    love.window.setMode(
+        SCREEN_WIDTH,
+        720
+    )
 
     love.graphics.setBackgroundColor(
         0.05, 0.07, 0.10
@@ -154,9 +187,14 @@ function love.load()
     generateWorld()
 end
 
+-- Application rendering
+
 function love.draw()
     love.graphics.setScissor(
-        MAP_X, 0, MAP_WIDTH, MAP_HEIGHT
+        MAP_X,
+        0,
+        MAP_WIDTH,
+        MAP_HEIGHT
     )
 
     love.graphics.setColor(1, 1, 1)
@@ -175,7 +213,9 @@ function love.draw()
     local tile, x, y = getHoveredTile()
 
     if tile then
-        love.graphics.setColor(1, 1, 1, 0.8)
+        love.graphics.setColor(
+            1, 1, 1, 0.8
+        )
 
         love.graphics.rectangle(
             "line",
@@ -188,47 +228,76 @@ function love.draw()
 
     love.graphics.setScissor()
 
-    Panel.draw(tile, seed, camera.zoom)
+    -- Side panel
 
-    love.graphics.setColor(0.08, 0.11, 0.15)
-
-    love.graphics.rectangle(
-        "fill", MAP_X, 680, MAP_WIDTH, 40
+    Panel.draw(
+        tile,
+        seed,
+        camera.zoom
     )
 
-    love.graphics.setColor(0.85, 0.90, 0.95)
+    -- Bottom status bar
+
+    love.graphics.setColor(
+        0.08, 0.11, 0.15
+    )
+
+    love.graphics.rectangle(
+        "fill",
+        MAP_X,
+        680,
+        MAP_WIDTH,
+        40
+    )
+
+    love.graphics.setColor(
+        0.85, 0.90, 0.95
+    )
 
     love.graphics.print(
         "R: Random | H: Reset | Scroll: Zoom | Right mouse: Pan",
-        MAP_X + 12, 693
+        MAP_X + 12,
+        693
     )
 end
+
+-- Mouse input
 
 function love.mousepressed(x, y, button)
     if button == 1 then
         if x < MAP_X then
-            handleAction(Panel.click(x, y))
+            handleAction(
+                Panel.click(x, y)
+            )
         else
             Panel.editing = false
         end
 
     elseif button == 2 then
-        dragging = x >= MAP_X and y < MAP_HEIGHT
+        dragging =
+            x >= MAP_X and y < MAP_HEIGHT
     end
 end
 
 function love.mousereleased(x, y, button)
-    if button == 2 then
+    if button == 1 then
+        Panel.release()
+
+    elseif button == 2 then
         dragging = false
     end
 end
 
 function love.mousemoved(x, y, dx, dy)
+    Panel.drag(x)
+
     if dragging then
         camera.x = camera.x + dx
         camera.y = camera.y + dy
     end
 end
+
+-- Mouse wheel zoom
 
 function love.wheelmoved(x, y)
     local mx, my = love.mouse.getPosition()
@@ -241,21 +310,32 @@ function love.wheelmoved(x, y)
 
     camera.zoom = math.max(
         0.5,
-        math.min(8, camera.zoom * 1.2 ^ y)
+        math.min(
+            8,
+            camera.zoom * 1.2 ^ y
+        )
     )
 
     local ratio = camera.zoom / oldZoom
 
-    camera.x = mx - (mx - camera.x) * ratio
-    camera.y = my - (my - camera.y) * ratio
+    camera.x =
+        mx - (mx - camera.x) * ratio
+
+    camera.y =
+        my - (my - camera.y) * ratio
 end
+
+-- Text input
 
 function love.textinput(text)
     Panel.textinput(text)
 end
 
+-- Keyboard input
+
 function love.keypressed(key)
-    local consumed, action = Panel.keypressed(key)
+    local consumed, action =
+        Panel.keypressed(key)
 
     if consumed then
         handleAction(action)

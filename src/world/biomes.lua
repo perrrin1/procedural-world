@@ -19,13 +19,15 @@ Biomes.colors = {
     mountain        = {0.50, 0.52, 0.54}
 }
 
-function Biomes.classify(elevation, temperature, moisture)
-    -- Ocean and coastline
-    if elevation < 0.30 then
+function Biomes.classify(elevation, temperature, moisture, seaLevel)
+    seaLevel = seaLevel or 0.42
+
+    -- Dynamic ocean and coastline
+    if elevation < seaLevel - 0.12 then
         return "deep_ocean"
-    elseif elevation < 0.42 then
+    elseif elevation < seaLevel then
         return "ocean"
-    elseif elevation < 0.45 then
+    elseif elevation < seaLevel + 0.03 then
         return "beach"
     end
 
